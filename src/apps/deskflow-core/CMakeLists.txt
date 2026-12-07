@@ -23,6 +23,11 @@ if(WIN32)
     ${CMAKE_SOURCE_DIR}/src/apps/res/deskflow.ico
     ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc
   )
+elseif(APPLE)
+  find_library(IOBLUETOOTH_LIBRARY IOBluetooth REQUIRED)
+  target_sources(${target} PRIVATE BluetoothClient.h BluetoothClient.mm)
+  set_source_files_properties(BluetoothClient.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(${target} ${IOBLUETOOTH_LIBRARY})
 endif()
 
 target_link_libraries(

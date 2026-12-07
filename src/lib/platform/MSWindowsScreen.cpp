@@ -1359,15 +1359,15 @@ bool MSWindowsScreen::onDisplayChange()
 
 void MSWindowsScreen::onClipboardChange()
 {
-  // now notify client that somebody changed the clipboard (unless
-  // we're the owner).
+  // Notify when another program changes the clipboard. This must run even
+  // if we already did not own it: the server only re-reads a captured
+  // clipboard after a grab, and a later copy does not change the enter
+  // sequence. Skip our own writes so a received clipboard is not echoed.
   if (!MSWindowsClipboard::isOwnedByDeskflow()) {
-    if (m_ownClipboard) {
-      LOG_DEBUG("clipboard changed: lost ownership");
-      m_ownClipboard = false;
-      sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
-      sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);
-    }
+    LOG_DEBUG("clipboard changed: %s", m_ownClipboard ? "lost ownership" : "updated by another program");
+    m_ownClipboard = false;
+    sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+    sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);
   } else if (!m_ownClipboard) {
     LOG_DEBUG("clipboard changed: %s owned", kAppId);
     m_ownClipboard = true;

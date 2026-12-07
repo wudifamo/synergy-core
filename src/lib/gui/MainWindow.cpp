@@ -20,6 +20,7 @@
 #include "dialogs/ServerConfigDialog.h"
 #include "dialogs/SettingsDialog.h"
 
+#include "common/BluetoothEndpoint.h"
 #include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
@@ -34,6 +35,7 @@
 
 #include <QCheckBox>
 #include <QCloseEvent>
+#include <QComboBox>
 #include <QDesktopServices>
 #include <QFileDialog>
 #include <QLocalServer>
@@ -48,6 +50,7 @@
 #include <QRegularExpressionValidator>
 #include <QScreen>
 #include <QScrollBar>
+#include <QSignalBlocker>
 
 #include <memory>
 
@@ -289,6 +292,20 @@ void MainWindow::connectSlots()
 
   connect(ui->lineHostname, &QLineEdit::returnPressed, ui->btnRestartCore, &QPushButton::click);
   connect(ui->lineHostname, &QLineEdit::textChanged, this, &MainWindow::remoteHostChanged);
+  connect(ui->lineBluetoothEndpoint, &QLineEdit::returnPressed, ui->btnRestartCore, &QPushButton::click);
+  connect(ui->lineBluetoothEndpoint, &QLineEdit::textChanged, this, [this](const QString &text) {
+    Settings::setValue(Settings::Client::BluetoothEndpoint, text.trimmed());
+    if (Settings::useBluetooth(m_coreProcess.mode())) {
+      const bool valid = canRunCore();
+      const bool running = m_coreProcess.isStarted();
+      toggleCanRunCore(valid || running);
+      ui->btnRestartCore->setEnabled(valid && running);
+    }
+  });
+  connect(ui->comboConnectionTransport, &QComboBox::currentIndexChanged, this, [this](int index) {
+    Settings::setValue(Settings::Core::UseBluetooth, index == 1);
+    updateModeControls();
+  });
 
   connect(ui->btnSaveServerConfig, &QPushButton::clicked, this, &MainWindow::saveServerConfig);
   connect(ui->btnConfigureServer, &QPushButton::clicked, this, [this] { showConfigureServer(""); });
@@ -384,9 +401,11 @@ void MainWindow::trayIconActivated(QSystemTrayIcon::ActivationReason reason)
 void MainWindow::coreProcessError(CoreProcess::Error error)
 {
   if (error == CoreProcess::Error::AddressMissing) {
-    QMessageBox::warning(
-        this, tr("Address missing"), tr("Please enter the hostname or IP address of the other computer.")
-    );
+    const auto message =
+        Settings::useBluetooth(m_coreProcess.mode())
+            ? tr("Enter the Bluetooth address and channel shown in the server log.")
+            : tr("Please enter the hostname or IP address of the other computer.");
+    QMessageBox::warning(this, tr("Address missing"), message);
   } else if (error == CoreProcess::Error::StartFailed) {
     show();
     auto message = tr("The Core executable could not be started.\n"
@@ -405,8 +424,15 @@ void MainWindow::coreProcessError(CoreProcess::Error error)
 
 void MainWindow::startCore()
 {
+  const auto mode = m_coreProcess.mode();
+  const bool useBluetooth = Settings::useBluetooth(mode);
+  if (useBluetooth && !canRunCore()) {
+    coreProcessError(CoreProcess::Error::AddressMissing);
+    return;
+  }
   // Save current IP state when server starts
-  if (m_coreProcess.mode() == CoreMode::Server && Settings::value(Settings::Core::Interface).toString().isEmpty()) {
+  if (mode == CoreMode::Server && !useBluetooth &&
+      Settings::value(Settings::Core::Interface).toString().isEmpty()) {
     m_serverStartIPs = NetworkMonitor::validAddresses();
     m_serverStartSuggestedIP = m_serverStartIPs.isEmpty() ? "" : m_serverStartIPs.first();
   }
@@ -485,6 +511,10 @@ void MainWindow::openSettings()
 
 void MainWindow::resetCore()
 {
+  if (Settings::useBluetooth(m_coreProcess.mode()) && !canRunCore()) {
+    coreProcessError(CoreProcess::Error::AddressMissing);
+    return;
+  }
   m_coreProcess.restart();
 }
 
@@ -526,20 +556,28 @@ void MainWindow::updateModeControls()
   const auto mode = m_coreProcess.mode();
   const bool isServer = mode == Settings::CoreMode::Server;
   const bool isClient = mode == Settings::CoreMode::Client;
+  const bool useBluetooth = Settings::useBluetooth(mode);
 
   ui->serverOptions->setVisible(isServer);
   ui->clientOptions->setVisible(isClient);
   ui->lblNoMode->setVisible(!isServer && !isClient);
+  ui->widgetConnectionTransport->setVisible(Settings::bluetoothSupported(mode));
+  {
+    const QSignalBlocker blocker(ui->comboConnectionTransport);
+    ui->comboConnectionTransport->setCurrentIndex(useBluetooth ? 1 : 0);
+  }
+  ui->lineHostname->setVisible(!useBluetooth);
+  ui->lineBluetoothEndpoint->setVisible(useBluetooth && isClient);
   toggleCanRunCore(canRunCore());
 
   ui->lblIpAddresses->setVisible(
-      (isClient && !Settings::value(Settings::Core::Interface).toString().isEmpty()) || isServer
+      isServer || (isClient && !useBluetooth && !Settings::value(Settings::Core::Interface).toString().isEmpty())
   );
 
   if (ui->lblIpAddresses->isVisible())
     updateNetworkInfo();
 
-  if (isServer) {
+  if (isServer && !useBluetooth) {
     m_networkMonitor->startMonitoring();
   } else {
     m_networkMonitor->stopMonitoring();
@@ -651,7 +689,7 @@ void MainWindow::open()
   }
 
   if (Settings::value(Settings::Gui::AutoStartCore).toBool()) {
-    if (ui->rbModeClient->isChecked() && ui->lineHostname->text().isEmpty())
+    if (ui->rbModeClient->isChecked() && !canRunCore())
       return;
     startCore();
   }
@@ -705,6 +743,7 @@ void MainWindow::applyConfig()
 
   if (const auto host = Settings::value(Settings::Client::RemoteHost).toString(); !host.isEmpty())
     ui->lineHostname->setText(host);
+  ui->lineBluetoothEndpoint->setText(Settings::value(Settings::Client::BluetoothEndpoint).toString());
 
   updateFingerprintButton();
   setTrayIcon();
@@ -947,6 +986,7 @@ void MainWindow::updateStatus()
 void MainWindow::coreProcessStateChanged(ProcessState state)
 {
   using enum ProcessState;
+  ui->comboConnectionTransport->setEnabled(state == Stopped);
   updateStatus();
   if (state == Started) {
     qDebug() << "recording that core has started";
@@ -1227,7 +1267,8 @@ void MainWindow::toggleCanRunCore(bool enableButtons)
 void MainWindow::remoteHostChanged(const QString &newRemoteHost)
 {
   m_coreProcess.setAddress(newRemoteHost);
-  toggleCanRunCore(!newRemoteHost.isEmpty() && ui->rbModeClient->isChecked());
+  if (!Settings::useBluetooth(m_coreProcess.mode()))
+    toggleCanRunCore(!newRemoteHost.isEmpty() && ui->rbModeClient->isChecked());
   if (newRemoteHost.isEmpty()) {
     Settings::setValue(Settings::Client::RemoteHost);
   } else {
@@ -1239,6 +1280,11 @@ void MainWindow::updateIpLabel(const QStringList &addresses)
 {
   const auto mode = m_coreProcess.mode();
   if (mode == CoreMode::None) {
+    return;
+  }
+  if (Settings::useBluetooth(mode)) {
+    ui->lblIpAddresses->setText(tr("Bluetooth address in log"));
+    ui->lblIpAddresses->setToolTip(tr("Bluetooth address and channel are shown in the log after starting the server."));
     return;
   }
 
@@ -1323,7 +1369,11 @@ void MainWindow::showHelpViewer() const
 bool MainWindow::canRunCore() const
 {
   const auto mode = m_coreProcess.mode();
-  const bool isServer = mode == Settings::CoreMode::Server;
-  const bool isClient = mode == Settings::CoreMode::Client;
-  return ((isServer || isClient) && (isClient && !ui->lineHostname->text().isEmpty()) || isServer);
+  if (mode == CoreMode::Server)
+    return true;
+  if (mode != CoreMode::Client)
+    return false;
+  return Settings::useBluetooth(mode)
+             ? deskflow::BluetoothEndpoint::parse(ui->lineBluetoothEndpoint->text()).has_value()
+             : !ui->lineHostname->text().isEmpty();
 }

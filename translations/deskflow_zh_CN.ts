@@ -325,6 +325,34 @@ Do you want to connect to the server?
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Connection</source>
+        <translation>连接方式</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>网络</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>蓝牙</translation>
+    </message>
+    <message>
+        <source>Bluetooth address and channel</source>
+        <translation>蓝牙地址和通道号</translation>
+    </message>
+    <message>
+        <source>Enter the Bluetooth address and channel shown in the server log.</source>
+        <translation>输入主机日志中的蓝牙地址和通道号。</translation>
+    </message>
+    <message>
+        <source>Bluetooth address in log</source>
+        <translation>蓝牙地址见日志</translation>
+    </message>
+    <message>
+        <source>Bluetooth address and channel are shown in the log after starting the server.</source>
+        <translation>启动主机后，日志会显示蓝牙地址和通道号。</translation>
+    </message>
+    <message>
         <source>This computer&apos;s name:</source>
         <translation>此计算机名称：</translation>
     </message>

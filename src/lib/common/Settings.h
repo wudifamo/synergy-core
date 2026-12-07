@@ -36,6 +36,7 @@ public:
 
   struct Client
   {
+    inline static const auto BluetoothEndpoint = QStringLiteral("client/bluetoothEndpoint");
     inline static const auto DynamicConnectionRetry = QStringLiteral("client/dynamicConnectionInterval");
     inline static const auto InvertYScroll = QStringLiteral("client/invertYScroll");
     inline static const auto InvertXScroll = QStringLiteral("client/invertXScroll");
@@ -56,6 +57,7 @@ public:
     inline static const auto ComputerName = QStringLiteral("core/computerName");
     inline static const auto Display = QStringLiteral("core/display");
     inline static const auto UseHooks = QStringLiteral("core/useHooks");
+    inline static const auto UseBluetooth = QStringLiteral("core/useBluetooth");
     inline static const auto Language = QStringLiteral("core/language");
     inline static const auto EnableEnterCommand = QStringLiteral("core/enableEnterCommand");
     inline static const auto ScreenEnterCommand = QStringLiteral("core/enterCommand");
@@ -191,6 +193,8 @@ public:
   static QString logLevelText();
   static QSettingsProxy &proxy();
   static NetworkProtocol networkProtocol();
+  static bool bluetoothSupported(CoreMode mode);
+  static bool useBluetooth(CoreMode mode);
   static void save(bool emitSaving = true);
   static QStringList validKeys();
   static QStringList validGroups();
@@ -254,7 +258,8 @@ private:
   };
 
   inline static const QStringList m_validKeys = {
-      Client::DynamicConnectionRetry
+      Client::BluetoothEndpoint
+    , Client::DynamicConnectionRetry
     , Client::InvertYScroll
     , Client::InvertXScroll
     , Client::LanguageSync
@@ -267,6 +272,7 @@ private:
     , Core::Port
     , Core::PreventSleep
     , Core::ProcessMode
+    , Core::UseBluetooth
     , Core::EnableEnterCommand
     , Core::EnableExitCommand
     , Core::ScreenEnterCommand
@@ -331,6 +337,7 @@ private:
     , Core::EnableEnterCommand
     , Core::EnableExitCommand
     , Client::DynamicConnectionRetry
+    , Core::UseBluetooth
     , Client::InvertYScroll
     , Client::InvertXScroll
     , Log::ToFile

@@ -54,7 +54,7 @@ Client::DisconnectRequest::DisconnectRequest(deskflow::core::ConnectionRefusal r
 
 Client::Client(
     IEventQueue *events, const std::string &name, const NetworkAddress &address, ISocketFactory *socketFactory,
-    deskflow::Screen *screen
+    deskflow::Screen *screen, bool bindToConfiguredInterface
 )
     : m_name(name),
       m_serverAddress(address),
@@ -62,6 +62,7 @@ Client::Client(
       m_screen(screen),
       m_events(events),
       m_useSecureNetwork(Settings::value(Settings::Security::TlsEnabled).toBool()),
+      m_bindToConfiguredInterface(bindToConfiguredInterface),
       m_maximumClipboardReceiveSize(
           static_cast<size_t>(Settings::value(Settings::Server::ClipboardSize).toUInt()) * 1024 * 1024
       )
@@ -123,7 +124,8 @@ void Client::connect(size_t addressIndex)
 
     // create the socket
     IDataSocket *socket = m_socketFactory->create(ARCH->getAddrFamily(m_serverAddress.getAddress()), securityLevel);
-    bindNetworkInterface(socket);
+    if (m_bindToConfiguredInterface)
+      bindNetworkInterface(socket);
 
     // filter socket messages, including a packetizing filter
     m_stream = new PacketStreamFilter(m_events, socket, true);

@@ -11,6 +11,8 @@ if(WIN32)
   set(PLATFORM_CODE
     win32/AppUtilWindows.cpp
     win32/AppUtilWindows.h
+    win32/BluetoothServer.cpp
+    win32/BluetoothServer.h
   )
 elseif(UNIX)
   set(PLATFORM_CODE
@@ -97,6 +99,10 @@ target_link_libraries(${lib_name}
   PRIVATE
     platform
 )
+
+if(WIN32)
+  target_link_libraries(${lib_name} PRIVATE ws2_32)
+endif()
 
 if(UNIX AND NOT APPLE)
   target_link_libraries(${lib_name} PRIVATE server ${LIBXKBREGISTRY_LINK_LIBRARIES})

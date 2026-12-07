@@ -54,6 +54,7 @@ It will begin with `[client]`
 | dynamicConnectionInterval | `true` or `false`  | Use dynamic connection retry times based on number of previously failed attempts [default: false] |
 | languageSync              | `true` or `false`  | Sync to server language [default: true] |
 | remoteHost                | `IP` or `hostname` | The remote host(s) to connect to. Use a comma separated list when you want to try several hosts |
+| bluetoothEndpoint         | `address/channel`  | The Bluetooth address and RFCOMM channel of the Windows server, as shown in its log |
 | yScrollScale              | Double 0.1 - 10.0  | Vertical mouse scrolling will be scaled by this amount on the client [default: 1.0] |
 | xScrollScale              | Double 0.1 - 10.0  | Horizontal mouse scrolling will be scaled by this amount on the client [default: 1.0] |
 | invertYScroll             | `true` or `false`  | Invert vertical scroll on this client [default: false] |
@@ -74,11 +75,15 @@ This section contains general options it will begin with `[core]`
 | processMode   | `1` or `0`        | The mode we use to start the process Service or Desktop |
 | computerName  | string            | Name used to identify the computer [default: machine's hostname] |
 | useHooks      | `true` or `false` | If Windows uses hooks or not [default: true] |
+| useBluetooth  | `true` or `false` | Use Bluetooth in Windows server or macOS client mode [default: false] |
 | language      | 639 language      | The language to display the GUI in [default: en] |
 | enableEnterCommand | `true` or `false` | Should the enter command be triggered when the screen is entered [defaut: false] |
 | enterCommand  | command | A command to run when the screen is entered. |
 | enableExitCommand | `true` or `false` | Should the exit command be triggered when the screen is exited [defaut: false] |
 | exitCommand  | command | A command to run when the screen is exited. |
+
+To connect over Bluetooth, pair the computers in their system settings and select **Bluetooth** on the Windows
+server and macOS client. Start the server and enter the address and channel from its log on the client.
 
 ### Daemon
 

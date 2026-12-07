@@ -25,6 +25,10 @@
 #include "server/ClientListener.h"
 #include "server/ClientProxy.h"
 #include "server/Config.h"
+
+#if defined(Q_OS_WIN)
+#include "win32/BluetoothServer.h"
+#endif
 #include "server/PrimaryClient.h"
 #include "server/Server.h"
 
@@ -63,7 +67,10 @@ ServerApp::ServerApp(IEventQueue *events, const QString &processName) : App(even
 
 void ServerApp::parseArgs()
 {
-  if (const auto address = Settings::value(Settings::Core::Interface).toString(); !address.isEmpty()) {
+  m_useBluetooth = Settings::useBluetooth(Settings::CoreMode::Server);
+  const auto address =
+      m_useBluetooth ? QStringLiteral("127.0.0.1") : Settings::value(Settings::Core::Interface).toString();
+  if (!address.isEmpty()) {
     *m_deskflowAddress = NetworkAddress(address.toStdString(), Settings::value(Settings::Core::Port).toInt());
   } else {
     *m_deskflowAddress = NetworkAddress(Settings::value(Settings::Core::Port).toInt());
@@ -198,6 +205,9 @@ void ServerApp::stopServer()
 {
   using enum ServerState;
   if (m_serverState == Started) {
+#if defined(Q_OS_WIN)
+    m_bluetoothServer = {};
+#endif
     closeServer(m_server);
     closeClientListener(m_listener);
     m_server = nullptr;
@@ -366,11 +376,25 @@ bool ServerApp::startServer()
 
   ClientListener *listener = nullptr;
   try {
-    listener = openClientListener(m_config->getDeskflowAddress());
+    const auto &address = m_useBluetooth ? *m_deskflowAddress : m_config->getDeskflowAddress();
+    listener = openClientListener(address);
+#if defined(Q_OS_WIN)
+    std::jthread bluetoothServer;
+    if (m_useBluetooth) {
+      bluetoothServer = deskflow::startBluetoothServer(address.getPort());
+      if (!bluetoothServer.joinable()) {
+        closeClientListener(listener);
+        return false;
+      }
+    }
+#endif
     m_server = openServer(*m_config, m_primaryClient);
     listener->setServer(m_server);
     m_server->setListener(listener);
     m_listener = listener;
+#if defined(Q_OS_WIN)
+    m_bluetoothServer = std::move(bluetoothServer);
+#endif
     LOG_DEBUG("started server, waiting for clients");
     ipcSendConnectionState(deskflow::core::ConnectionState::Listening);
     m_serverState = Started;

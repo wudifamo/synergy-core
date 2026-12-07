@@ -16,6 +16,10 @@
 
 #include <memory>
 
+#if defined(Q_OS_WIN)
+#include <thread>
+#endif
+
 enum class ServerState
 {
   Uninitialized,
@@ -107,6 +111,10 @@ private:
   NetworkAddress getAddress(const NetworkAddress &address) const;
 
   bool m_suspended = false;
+  bool m_useBluetooth = false;
+#if defined(Q_OS_WIN)
+  std::jthread m_bluetoothServer;
+#endif
   Server *m_server = nullptr;
   ServerState m_serverState = ServerState::Uninitialized;
   deskflow::Screen *m_serverScreen = nullptr;

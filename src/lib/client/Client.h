@@ -93,7 +93,7 @@ public:
   */
   Client(
       IEventQueue *events, const std::string &name, const NetworkAddress &address, ISocketFactory *socketFactory,
-      deskflow::Screen *screen
+      deskflow::Screen *screen, bool bindToConfiguredInterface = true
   );
   Client(Client const &) = delete;
   Client(Client &&) = delete;
@@ -237,6 +237,7 @@ private:
   std::string m_dataClipboard[kClipboardEnd];
   IEventQueue *m_events = nullptr;
   bool m_useSecureNetwork = false;
+  bool m_bindToConfiguredInterface;
   bool m_enableClipboard = true;
   bool m_relativeMouseMoves = false;
   bool m_hasRelativeRestorePosition = false;

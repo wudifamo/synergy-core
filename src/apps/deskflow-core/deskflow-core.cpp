@@ -19,6 +19,10 @@
 
 #if defined(Q_OS_WIN)
 #include "arch/win32/ArchMiscWindows.h"
+#elif defined(Q_OS_MACOS)
+#include "BluetoothClient.h"
+#include "common/BluetoothEndpoint.h"
+#include "common/Settings.h"
 #endif
 
 #include <QApplication>
@@ -57,12 +61,12 @@ void showHelp(const CoreArgParser &parser)
   QTextStream(stdout) << parser.helpText();
 }
 
-App *createApp(const CoreArgParser &parser, EventQueue &events, const QString &processName)
+App *createApp(const CoreArgParser &parser, EventQueue &events, const QString &processName, quint16 bluetoothPort)
 {
   if (parser.serverMode()) {
     return new ServerApp(&events, processName);
   } else if (parser.clientMode()) {
-    return new ClientApp(&events, processName);
+    return new ClientApp(&events, processName, bluetoothPort);
   }
   return nullptr;
 }
@@ -119,7 +123,22 @@ int main(int argc, char **argv)
   EventQueue events;
   const auto processName = QFileInfo(argv[0]).fileName();
 
-  App *coreApp = createApp(parser, events, processName);
+  quint16 bluetoothPort = 0;
+#if defined(Q_OS_MACOS)
+  std::unique_ptr<QTcpServer> bluetoothClient;
+  if (parser.clientMode() && Settings::useBluetooth(Settings::CoreMode::Client)) {
+    const auto endpoint = deskflow::BluetoothEndpoint::parse(Settings::value(Settings::Client::BluetoothEndpoint).toString());
+    if (!endpoint) {
+      LOG_ERR("enter a Bluetooth server address and channel in the form 001122334455/4");
+      return s_exitConfig;
+    }
+    bluetoothClient = deskflow::startBluetoothClient(*endpoint);
+    if (!bluetoothClient)
+      return s_exitFailed;
+    bluetoothPort = bluetoothClient->serverPort();
+  }
+#endif
+  App *coreApp = createApp(parser, events, processName, bluetoothPort);
 
   const auto ipcServer = new deskflow::core::ipc::CoreIpcServer(&app); // NOSONAR - Qt managed
   QObject::connect(

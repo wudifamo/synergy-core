@@ -26,7 +26,7 @@ class ISocketFactory;
 class ClientApp : public App
 {
 public:
-  explicit ClientApp(IEventQueue *events, const QString &processName = QString());
+  explicit ClientApp(IEventQueue *events, const QString &processName = QString(), quint16 bluetoothPort = 0);
   ~ClientApp() override = default;
 
   //
@@ -96,4 +96,5 @@ private:
   size_t m_currentServerIndex = 0;
   size_t m_lastServerAddressIndex = 0;
   uint m_retryCount = 0;
+  quint16 m_bluetoothPort;
 };

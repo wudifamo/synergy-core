@@ -200,6 +200,49 @@
         </widget>
        </item>
        <item>
+        <widget class="QWidget" name="widgetConnectionTransport" native="true">
+         <layout class="QHBoxLayout" name="layoutConnectionTransport">
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="labelConnectionTransport">
+            <property name="text">
+             <string>Connection</string>
+            </property>
+            <property name="buddy">
+             <cstring>comboConnectionTransport</cstring>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="comboConnectionTransport">
+            <item>
+             <property name="text">
+              <string>Network</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Bluetooth</string>
+             </property>
+            </item>
+           </widget>
+          </item>
+          <item>
+           <spacer name="spacerConnectionTransport">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QWidget" name="widgetModeOptions" native="true">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
@@ -408,6 +451,22 @@
                </property>
                <property name="toolTip">
                 <string>&lt;html&gt;Hostname or IP address of the server computer.&lt;br/&gt;May contain a comma seperated list.&lt;/html&gt;</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLineEdit" name="lineBluetoothEndpoint">
+               <property name="visible">
+                <bool>false</bool>
+               </property>
+               <property name="accessibleName">
+                <string>Bluetooth address and channel</string>
+               </property>
+               <property name="toolTip">
+                <string>Enter the Bluetooth address and channel shown in the server log.</string>
+               </property>
+               <property name="placeholderText">
+                <string notr="true">001122334455/4</string>
                </property>
               </widget>
              </item>

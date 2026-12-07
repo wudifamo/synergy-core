@@ -43,13 +43,20 @@
 
 #include <memory>
 
-ClientApp::ClientApp(IEventQueue *events, const QString &processName) : App(events, processName)
+ClientApp::ClientApp(IEventQueue *events, const QString &processName, quint16 bluetoothPort)
+    : App(events, processName),
+      m_bluetoothPort(bluetoothPort)
 {
   // do nothing
 }
 
 void ClientApp::parseArgs()
 {
+  if (m_bluetoothPort != 0) {
+    m_serverAddresses.append(NetworkAddress("127.0.0.1", m_bluetoothPort));
+    return;
+  }
+
   // save server addresses (comma-separated list supported)
   if (const auto addressList = Settings::value(Settings::Client::RemoteHost).toString(); !addressList.isEmpty()) {
     const int port = Settings::value(Settings::Core::Port).toInt();
@@ -232,7 +239,7 @@ void ClientApp::handleClientDisconnected()
 
 Client *ClientApp::openClient(const std::string &name, const NetworkAddress &address, deskflow::Screen *screen)
 {
-  auto *client = new Client(getEvents(), name, address, getSocketFactory(), screen);
+  auto *client = new Client(getEvents(), name, address, getSocketFactory(), screen, m_bluetoothPort == 0);
 
   try {
     getEvents()->addHandler(EventTypes::ClientConnected, client->getEventTarget(), [this](const auto &) {

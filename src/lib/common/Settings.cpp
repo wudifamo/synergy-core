@@ -264,6 +264,23 @@ NetworkProtocol Settings::networkProtocol()
   return networkProtocolFromString(Settings::value(Server::Protocol).toString());
 }
 
+bool Settings::bluetoothSupported(CoreMode mode)
+{
+#if defined(Q_OS_WIN)
+  return mode == CoreMode::Server;
+#elif defined(Q_OS_MACOS)
+  return mode == CoreMode::Client;
+#else
+  Q_UNUSED(mode);
+  return false;
+#endif
+}
+
+bool Settings::useBluetooth(CoreMode mode)
+{
+  return bluetoothSupported(mode) && value(Core::UseBluetooth).toBool();
+}
+
 void Settings::save(bool emitSaving)
 {
   if (!Settings::isWritable())
