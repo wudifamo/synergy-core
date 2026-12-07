@@ -1,0 +1,94 @@
+package-portable.ps1
+  s_742f9bfe7beead::t_f9939de4a721ac 74,76-80
+  s_742f9bfe7beead::t_371c3f584df03c 73,75,81-83,87
+  s_742f9bfe7beead::t_f6f53f9cb34533 32-33,35,41,45
+  s_742f9bfe7beead::t_97036c0a3a3307 1-31,34,36-40,42-44,46-72,84-86,88
+src/lib/client/Client.cpp
+  s_c086b7499d734f::t_49b19631bbb44d 57,65,127-128
+src/lib/deskflow/win32/BluetoothServer.h
+  s_c086b7499d734f::t_cd3709eec4d213 1-16
+src/lib/deskflow/ClientApp.h
+  s_c086b7499d734f::t_49b19631bbb44d 29,99
+src/lib/platform/MSWindowsScreen.cpp
+  s_742f9bfe7beead::t_17588ca26827d1 1362-1365,1367-1370
+src/lib/common/CMakeLists.txt
+  s_c086b7499d734f::t_5c2e36a3901b9c 13-14
+src/apps/deskflow-core/BluetoothClient.h
+  s_c086b7499d734f::t_a784c30d19ee0d 1-18
+src/apps/deskflow-core/CMakeLists.txt
+  s_c086b7499d734f::t_a784c30d19ee0d 26-30
+src/apps/deskflow-core/BluetoothClient.mm
+  s_c086b7499d734f::t_7724ae38b3e4b5 69-84,90-101,106-119,124-131
+  s_c086b7499d734f::t_a784c30d19ee0d 1-56,58-68,85-89,102-105,120-123,132-254
+  s_c086b7499d734f::t_36414d6428072e 57
+src/apps/res/deskflow.plist.in
+  s_c086b7499d734f::t_a784c30d19ee0d 45-46
+src/apps/deskflow-core/deskflow-core.cpp
+  s_c086b7499d734f::t_a784c30d19ee0d 22-25,64,69,126-141
+src/lib/client/Client.h
+  s_c086b7499d734f::t_49b19631bbb44d 96,240
+src/lib/deskflow/ServerApp.h
+  s_c086b7499d734f::t_cd3709eec4d213 19-22,114-117
+src/lib/deskflow/ServerApp.cpp
+  s_c086b7499d734f::t_c6b9b6c77a0003 379-380,384
+  s_c086b7499d734f::t_cd3709eec4d213 28-31,70-73,208-210,381-383,385-390,395-397
+src/lib/deskflow/CMakeLists.txt
+  s_c086b7499d734f::t_cd3709eec4d213 14-15,103-105
+  s_c086b7499d734f::t_af002b794d2787 106
+src/lib/common/Settings.cpp
+  s_c086b7499d734f::t_5c2e36a3901b9c 267-283
+src/lib/deskflow/ClientApp.cpp
+  s_c086b7499d734f::t_49b19631bbb44d 46-48,55-59,242
+src/lib/common/BluetoothEndpoint.h
+  s_c086b7499d734f::t_5c2e36a3901b9c 1-25
+src/lib/gui/MainWindow.cpp
+  s_c086b7499d734f::t_be818e15d94a11 299-302,427-429,434
+  s_c086b7499d734f::t_87bb4a09d6d864 23,38,53,295-298,303-308,404-408,430-432,435,514-517,559,564-570,574,580,692,746,989,1270-1271,1285-1289,1372-1378
+docs/Configuration.md
+  s_c086b7499d734f::t_c6b9b6c77a0003 57,78,85-86
+  s_c086b7499d734f::t_b99731702f1789 87
+src/lib/common/Settings.h
+  s_c086b7499d734f::t_5c2e36a3901b9c 39,60,196-197,261-262,275,340
+src/lib/common/BluetoothEndpoint.cpp
+  s_c086b7499d734f::t_5c2e36a3901b9c 1-39
+src/lib/deskflow/win32/BluetoothServer.cpp
+  s_c086b7499d734f::t_7724ae38b3e4b5 31-33
+  s_c086b7499d734f::t_cd3709eec4d213 1-30,34-110,113-165,167-197,199-230
+  s_c086b7499d734f::t_c6b9b6c77a0003 111-112,198
+  s_c086b7499d734f::t_be818e15d94a11 166
+src/lib/gui/MainWindow.ui
+  s_c086b7499d734f::t_87bb4a09d6d864 203-244,457-470
+  s_c086b7499d734f::t_af744e453d669f 202,471-472
+translations/deskflow_zh_CN.ts
+  s_c086b7499d734f::t_c6b9b6c77a0003 327-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.6.38",
+  "base_commit_sha": "fac0e6ac5316edbb623cc939b5d67f973bedab03",
+  "prompts": {},
+  "sessions": {
+    "s_742f9bfe7beead": {
+      "agent_id": {
+        "tool": "codebuddy",
+        "id": "5af23b78c1c6480c89afe018d6c2e2b1",
+        "model": "custom-local:grok-4.7"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    },
+    "s_c086b7499d734f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f21-3659-7c33-be54-c95d7cff5aaf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    }
+  }
+}
