@@ -1,0 +1,88 @@
+src/lib/platform/OSXScreen.h
+  s_84c33576335189::t_5a0c9b946e377e 88-89
+src/lib/server/ClientProxyUnknown.cpp
+  s_84c33576335189::t_9d170189967abb 46-48,177-180
+  s_84c33576335189::t_3bf2164b600517 181-182
+src/lib/server/Server.h
+  s_84c33576335189::t_9d170189967abb 23,32
+  s_84c33576335189::t_e9eb973f3a7a5f 209-214,393
+src/lib/client/Client.cpp
+  s_84c33576335189::t_9d170189967abb 696-702,718
+  s_84c33576335189::t_410b6f4487c55e 204-208,487,492
+src/lib/platform/MSWindowsClipboard.cpp
+  s_84c33576335189::t_adc01935c6091b 17-69,145-159,225-227,241-243
+src/lib/base/EventTypes.h
+  s_84c33576335189::t_5a0c9b946e377e 235-236
+src/lib/deskflow/IPlatformScreen.h
+  s_84c33576335189::t_9d170189967abb 88-95
+  s_84c33576335189::t_5a0c9b946e377e 96
+src/lib/deskflow/IClipboard.cpp
+  s_84c33576335189::t_adc01935c6091b 36,62-63,74-83,96
+src/lib/deskflow/CMakeLists.txt
+  s_84c33576335189::t_5a0c9b946e377e 43-44
+src/lib/deskflow/Screen.cpp
+  s_84c33576335189::t_5a0c9b946e377e 14,213-225
+  s_84c33576335189::t_634a9a4eb29a19 226
+src/lib/deskflow/Screen.h
+  s_84c33576335189::t_5a0c9b946e377e 16,19-20,96-97,319
+src/lib/platform/CMakeLists.txt
+  s_84c33576335189::t_adc01935c6091b 177-179
+src/lib/platform/OSXScreen.mm
+  s_84c33576335189::t_5a0c9b946e377e 37,850-865
+  s_84c33576335189::t_756eedb22159b9 866
+src/lib/server/ClientProxy1_8.h
+  s_84c33576335189::t_f35ad7ff4c51de 28
+  s_84c33576335189::t_72ef4306264fb5 11-16,20-27,32-34,37-38
+src/lib/platform/MSWindowsScreen.h
+  s_84c33576335189::t_5a0c9b946e377e 116-117
+src/lib/deskflow/ClipboardFileTransfer.cpp
+  s_84c33576335189::t_9d170189967abb 37,300-302
+  s_84c33576335189::t_44393c4a37c471 1-36,38-299,303-319
+src/lib/server/BaseClientProxy.h
+  s_84c33576335189::t_f35ad7ff4c51de 45-49
+src/lib/server/ClientProxy1_8.cpp
+  s_84c33576335189::t_f35ad7ff4c51de 37,50,53,62,64-68,70,76
+  s_84c33576335189::t_e3439511fd8bdc 8,13-15,18,22-30,34-36,38-49,51-52,54-61,63,69,71-75,77
+src/lib/server/Server.cpp
+  s_84c33576335189::t_f35ad7ff4c51de 1255-1257
+  s_84c33576335189::t_108869e95a05f4 28-29,205-239,1258-1260,1544-1546,1568-1569
+src/lib/deskflow/IClipboard.h
+  s_84c33576335189::t_adc01935c6091b 54
+  s_84c33576335189::t_5a0c9b946e377e 130-131
+  s_84c33576335189::t_75d7dff19fa7c2 132
+src/lib/platform/OSXClipboard.cpp
+  s_84c33576335189::t_9d170189967abb 139,218-220
+  s_84c33576335189::t_adc01935c6091b 18-51,63,134-136,180-186,188-190
+  s_84c33576335189::t_5a0c9b946e377e 142,144-147
+src/lib/platform/MSWindowsScreen.cpp
+  s_84c33576335189::t_5a0c9b946e377e 336-355
+src/lib/deskflow/ProtocolTypes.h
+  s_84c33576335189::t_5a0c9b946e377e 48-49
+src/lib/deskflow/ClipboardFileTransfer.h
+  s_84c33576335189::t_44393c4a37c471 1-79
+src/lib/client/Client.h
+  s_84c33576335189::t_b1a053646bab58 165,201
+src/lib/client/ServerProxy.cpp
+  s_84c33576335189::t_caa10d3ae2f5e9 16,21,26-27,34,36,43-54,313-316,391-398,406-415,601-603,627-630,632-634
+src/lib/client/ServerProxy.h
+  s_84c33576335189::t_04ec4bbd7c22d3 17-18,24,26,42,114,138-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.6.40",
+  "base_commit_sha": "fb82d9da75b57a845a5d3d80f5d43334e4760996",
+  "prompts": {},
+  "sessions": {
+    "s_84c33576335189": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-53a4-7a60-9b05-6d6fb853e558",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    }
+  }
+}
