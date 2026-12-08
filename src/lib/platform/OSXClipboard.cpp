@@ -42,8 +42,31 @@ public:
 
   std::string toIClipboard(const std::string &data) const override
   {
-    const auto url = QUrl::fromEncoded(QByteArray::fromStdString(data), QUrl::StrictMode);
-    return url.isLocalFile() && url.host().isEmpty() ? url.toLocalFile().toStdString() : std::string{};
+    auto url = QUrl::fromEncoded(QByteArray::fromStdString(data), QUrl::StrictMode);
+    if (!url.isLocalFile() || (!url.host().isEmpty() && url.host() != QStringLiteral("localhost"))) {
+      return {};
+    }
+    url.setHost(QString{});
+
+    const auto fileUrl = url.toCFURL();
+    if (fileUrl == nullptr) {
+      return {};
+    }
+    // Finder can provide a reference to the file instead of its filesystem path.
+    if (!CFURLIsFileReferenceURL(fileUrl)) {
+      CFRelease(fileUrl);
+      return url.toLocalFile().toStdString();
+    }
+
+    const auto pathUrl = CFURLCreateFilePathURL(kCFAllocatorDefault, fileUrl, nullptr);
+    CFRelease(fileUrl);
+    if (pathUrl == nullptr) {
+      LOG_WARN("could not resolve clipboard file reference");
+      return {};
+    }
+    url = QUrl::fromCFURL(pathUrl);
+    CFRelease(pathUrl);
+    return url.toLocalFile().toStdString();
   }
 };
 
