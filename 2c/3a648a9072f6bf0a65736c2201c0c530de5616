@@ -1,0 +1,28 @@
+src/unittests/platform/OSXClipboardTests.h
+  s_84c33576335189::t_181621cac668fe 18
+src/unittests/platform/OSXClipboardTests.cpp
+  s_84c33576335189::t_4482221bc43640 60
+  s_84c33576335189::t_181621cac668fe 14-19,48-59,61-81
+  s_84c33576335189::t_239bb69f1d4b46 82-83
+src/lib/platform/OSXClipboard.cpp
+  s_84c33576335189::t_181621cac668fe 45-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.6.40",
+  "base_commit_sha": "2c3a648a9072f6bf0a65736c2201c0c530de5616",
+  "prompts": {},
+  "sessions": {
+    "s_84c33576335189": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-53a4-7a60-9b05-6d6fb853e558",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    }
+  }
+}
