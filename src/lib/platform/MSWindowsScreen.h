@@ -113,6 +113,8 @@ public:
   void leave() override;
   bool setClipboard(ClipboardID, const IClipboard *) override;
   void checkClipboards() override;
+  uint64_t clipboardRevision() const override;
+  bool setClipboardFile(const std::string &path, uint64_t revision) override;
   void openScreensaver(bool notify) override;
   void closeScreensaver() override;
   void screensaver(bool activate) override;

@@ -25,6 +25,8 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
 
+#include <QTemporaryDir>
+
 #include <algorithm>
 #ifdef _WIN32
 #include <array>
@@ -198,6 +200,41 @@ Server::~Server()
 size_t Server::getMaximumClipboardSizeBytes() const
 {
   return m_maximumClipboardSize * 1024;
+}
+
+bool Server::supportsClipboardFiles() const
+{
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  return !m_useBluetooth;
+#else
+  return false;
+#endif
+}
+
+size_t Server::getMaximumClipboardFileSizeBytes() const
+{
+  return m_enableClipboard ? getMaximumClipboardSizeBytes() : 0;
+}
+
+uint64_t Server::clipboardRevision() const
+{
+  return m_screen->clipboardRevision();
+}
+
+bool Server::setClipboardFile(
+    BaseClientProxy *sender, const std::string &path, uint64_t revision, std::unique_ptr<QTemporaryDir> directory
+)
+{
+  const auto &clipboard = m_clipboards[kClipboardClipboard];
+  if (getMaximumClipboardFileSizeBytes() == 0 || !m_clientSet.contains(sender) ||
+      getName(sender) != clipboard.m_clipboardOwner || revision != clipboard.m_clipboardFileRevision ||
+      !m_screen->setClipboardFile(path, revision, std::move(directory))) {
+    return false;
+  }
+  // The primary clipboard already contains the file. An empty cached clipboard must not replace it on entry.
+  m_primaryClient->setClipboardDirty(kClipboardClipboard, false);
+  m_primaryClient->setClipboardDirty(kClipboardSelection, false);
+  return true;
 }
 
 bool Server::setConfig(const ServerConfig &config)
@@ -1215,6 +1252,12 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
     }
   }
 
+  if (info->m_id == kClipboardClipboard && grabber->supportsClipboardFiles()) {
+    // The grab has already taken ownership. Switching screens must not apply the empty cache again.
+    m_primaryClient->setClipboardDirty(kClipboardClipboard, false);
+    clipboard.m_clipboardFileRevision = clipboardRevision();
+  }
+
   if (grabber == m_primaryClient && m_active != m_primaryClient) {
     LOG_DEBUG("clipboard grabbed while active screen was changed, resending clipboard data");
     onClipboardChanged(m_primaryClient, info->m_id, clipboard.m_clipboardSeqNum);
@@ -1498,8 +1541,9 @@ void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, u
     return;
   }
 
-  // should be the expected client
-  assert(sender == m_clients.find(clipboard.m_clipboardOwner)->second);
+  if (getName(sender) != clipboard.m_clipboardOwner) {
+    return;
+  }
 
   // This sequence was already read (possibly an over-limit image we refused
   // to send). Reading it again blocks the input thread on every edge cross.
@@ -1521,7 +1565,8 @@ void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, u
   }
 
   // ignore if data hasn't changed
-  if (data == clipboard.m_clipboardData) {
+  if (data == clipboard.m_clipboardData &&
+      (id != kClipboardClipboard || !supportsClipboardFiles() || IClipboard::localFile(&clipboard.m_clipboard).empty())) {
     LOG_DEBUG("ignored screen \"%s\" update of clipboard %d (unchanged)", clipboard.m_clipboardOwner.c_str(), id);
     return;
   }

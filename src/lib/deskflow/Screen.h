@@ -13,7 +13,10 @@
 #include "deskflow/MouseTypes.h"
 #include "deskflow/OptionTypes.h"
 
+#include <memory>
 #include <string>
+
+class QTemporaryDir;
 
 class IClipboard;
 class IPlatformScreen;
@@ -90,6 +93,8 @@ public:
   soon after an enter().
   */
   void setClipboard(ClipboardID, const IClipboard *);
+  uint64_t clipboardRevision() const;
+  bool setClipboardFile(const std::string &path, uint64_t revision, std::unique_ptr<QTemporaryDir> directory);
 
   //! Grab clipboard
   /*!
@@ -311,6 +316,7 @@ private:
   bool m_fakeInput = false;
 
   IEventQueue *m_events = nullptr;
+  std::unique_ptr<QTemporaryDir> m_clipboardFileDirectory;
 };
 
 } // namespace deskflow

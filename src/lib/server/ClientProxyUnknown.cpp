@@ -43,8 +43,9 @@ ClientProxyUnknown::ClientProxyUnknown(deskflow::IStream *stream, double timeout
   const auto protocol = m_server->protocolString();
   const auto helloMessage = protocol + kMsgHelloArgs;
 
-  LOG_INFO("saying hello as %s, protocol v%d.%d", protocol.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
-  ProtocolUtil::writef(m_stream, helloMessage.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
+  const auto minor = m_server->supportsClipboardFiles() ? kProtocolMinorVersion : kClipboardFileProtocolMinorVersion - 1;
+  LOG_INFO("saying hello as %s, protocol v%d.%d", protocol.c_str(), kProtocolMajorVersion, minor);
+  ProtocolUtil::writef(m_stream, helloMessage.c_str(), kProtocolMajorVersion, minor);
 }
 
 ClientProxyUnknown::~ClientProxyUnknown()
@@ -171,6 +172,12 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
 
     case 7:
       m_proxy = new ClientProxy1_7(name, m_stream, m_server, m_events);
+      break;
+
+    case kClipboardFileProtocolMinorVersion:
+      if (m_server->supportsClipboardFiles()) {
+        m_proxy = new ClientProxy1_8(name, m_stream, m_server, m_events, true);
+      }
       break;
 
     case 8:

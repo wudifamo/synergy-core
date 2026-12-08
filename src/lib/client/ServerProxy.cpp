@@ -13,13 +13,17 @@
 #include "client/Client.h"
 #include "deskflow/Clipboard.h"
 #include "deskflow/ClipboardChunk.h"
+#include "deskflow/ClipboardFileTransfer.h"
 #include "deskflow/DeskflowException.h"
 #include "deskflow/OptionTypes.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/Screen.h"
 #include "deskflow/StreamChunker.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
+
+#include <QTemporaryDir>
 
 #include <cstring>
 
@@ -27,13 +31,26 @@
 // ServerProxy
 //
 
-ServerProxy::ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue *events)
+ServerProxy::ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue *events, deskflow::Screen *fileScreen)
     : m_client(client),
+      m_fileScreen(fileScreen),
       m_stream(stream),
       m_events(events)
 {
   assert(m_client != nullptr);
   assert(m_stream != nullptr);
+
+  if (fileScreen) {
+    m_clipboardFileRevision = fileScreen->clipboardRevision();
+    m_fileTransfer = std::make_unique<deskflow::ClipboardFileTransfer>(
+        stream, events, [client] { return client->getMaximumClipboardFileSizeBytes(); },
+        [fileScreen] { return fileScreen->clipboardRevision(); },
+        [this](const auto &path, auto revision, auto directory) {
+          return revision == m_clipboardFileRevision &&
+                 m_fileScreen->setClipboardFile(path, revision, std::move(directory));
+        }
+    );
+  }
 
   // initialize modifier translation table
   for (KeyModifierID id = 0; id < kKeyModifierIDLast; ++id)
@@ -293,6 +310,10 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
     infoAcknowledgment();
   }
 
+  else if (m_fileTransfer && deskflow::ClipboardFileTransfer::isMessage(code)) {
+    m_fileTransfer->receiveMessage();
+  }
+
   else if (memcmp(code, kMsgDClipboard, 4) == 0) {
     setClipboard();
   }
@@ -367,6 +388,14 @@ void ServerProxy::onInfoChanged()
 
 bool ServerProxy::onGrabClipboard(ClipboardID id)
 {
+  if (m_fileTransfer) {
+    // Win32 and macOS expose a single clipboard, even though both IDs are reported locally.
+    if (id != kClipboardClipboard) {
+      return true;
+    }
+    m_fileTransfer->cancelSend();
+    m_fileTransfer->cancelReceive();
+  }
   LOG_VERBOSE("sending clipboard %d changed", id);
   ProtocolUtil::writef(m_stream, kMsgCClipboard, id, m_seqNum);
   return true;
@@ -374,6 +403,16 @@ bool ServerProxy::onGrabClipboard(ClipboardID id)
 
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
+  if (m_fileTransfer) {
+    if (id != kClipboardClipboard) {
+      return;
+    }
+    const auto path = IClipboard::localFile(clipboard);
+    if (!path.empty()) {
+      m_fileTransfer->send(path);
+      return;
+    }
+  }
   std::string data = IClipboard::marshall(clipboard);
   LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_seqNum);
 
@@ -559,6 +598,9 @@ void ServerProxy::setClipboard()
     // forward
     Clipboard clipboard;
     clipboard.unmarshall(m_clipboardDataCached, 0);
+    if (m_fileTransfer && id == kClipboardClipboard) {
+      m_fileTransfer->cancelReceive();
+    }
     m_client->setClipboard(id, &clipboard);
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();
@@ -582,8 +624,14 @@ void ServerProxy::grabClipboard()
     return;
   }
 
-  // forward
+  if (m_fileTransfer && id == kClipboardClipboard) {
+    m_fileTransfer->cancelSend();
+    m_fileTransfer->cancelReceive();
+  }
   m_client->grabClipboard(id);
+  if (m_fileTransfer && id == kClipboardClipboard) {
+    m_clipboardFileRevision = m_fileScreen->clipboardRevision();
+  }
 }
 
 void ServerProxy::keyDown(uint16_t id, uint16_t mask, uint16_t button, const std::string &lang)

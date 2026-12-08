@@ -85,6 +85,15 @@ public:
   */
   virtual void checkClipboards() = 0;
 
+  virtual uint64_t clipboardRevision() const
+  {
+    return 0;
+  }
+  virtual bool setClipboardFile(const std::string &, uint64_t)
+  {
+    return false;
+  }
+
   //! Open screen saver
   /*!
   Open the screen saver.  If \c notify is true then this object must

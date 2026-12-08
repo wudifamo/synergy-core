@@ -51,6 +51,7 @@ public:
     Text,        //!< Text format, UTF-8, newline is LF
     HTML,        //!< HTML format, HTML fragment, UTF-8, newline is LF
     Bitmap,      //!< Bitmap format, BMP 24/32bpp, BI_RGB
+    LocalFile,   //!< Local UTF-8 file path, never marshalled
     TotalFormats //!< The number of clipboard formats supported
   };
 
@@ -125,6 +126,9 @@ public:
   unmarshalled to restore the clipboard and return the buffer.
   */
   static std::string marshall(const IClipboard *clipboard);
+
+  //! Get a local file reference without including it in the serialized clipboard.
+  static std::string localFile(const IClipboard *clipboard);
 
   //! Unmarshall clipboard data
   /*!

@@ -333,6 +333,26 @@ bool MSWindowsScreen::setClipboard(ClipboardID, const IClipboard *src)
   }
 }
 
+uint64_t MSWindowsScreen::clipboardRevision() const
+{
+  return GetClipboardSequenceNumber();
+}
+
+bool MSWindowsScreen::setClipboardFile(const std::string &path, uint64_t revision)
+{
+  MSWindowsClipboard clipboard(m_window);
+  if (!clipboard.open(0)) {
+    return false;
+  }
+  bool published = false;
+  if (clipboardRevision() == revision && clipboard.empty()) {
+    clipboard.add(IClipboard::Format::LocalFile, path);
+    published = clipboard.has(IClipboard::Format::LocalFile);
+  }
+  clipboard.close();
+  return published;
+}
+
 void MSWindowsScreen::checkClipboards()
 {
   // if we think we own the clipboard but we don't then somebody

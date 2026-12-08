@@ -28,12 +28,12 @@ void IClipboard::unmarshall(IClipboard *clipboard, const std::string_view &data,
     clipboard->empty();
 
     // read the number of formats
-    const uint32_t numFormats = readUInt32(index);
     if (end - index < 4) {
       LOG_ERR("clipboard unmarshall: truncated header");
       clipboard->close();
       return;
     }
+    const uint32_t numFormats = readUInt32(index);
     index += 4;
 
     // read each format
@@ -59,8 +59,8 @@ void IClipboard::unmarshall(IClipboard *clipboard, const std::string_view &data,
 
       // save the data if it's a known format.  if either the client
       // or server supports more clipboard formats than the other
-      // then one of them will get a format >= TotalFormats here.
-      if (format < IClipboard::Format::TotalFormats) {
+      // then one of them may receive an unknown format. LocalFile is never sent.
+      if (format < IClipboard::Format::LocalFile) {
         clipboard->add(format, std::string(index, size));
       }
       index += size;
@@ -69,6 +69,16 @@ void IClipboard::unmarshall(IClipboard *clipboard, const std::string_view &data,
     // done
     clipboard->close();
   }
+}
+
+std::string IClipboard::localFile(const IClipboard *clipboard)
+{
+  if (!clipboard->open(0)) {
+    return {};
+  }
+  auto path = clipboard->has(Format::LocalFile) ? clipboard->get(Format::LocalFile) : std::string{};
+  clipboard->close();
+  return path;
 }
 
 std::string IClipboard::marshall(const IClipboard *clipboard)
@@ -83,7 +93,7 @@ std::string IClipboard::marshall(const IClipboard *clipboard)
   assert(clipboard != nullptr);
 
   std::string data;
-  static const auto totalClipboardFormats = static_cast<int>(Format::TotalFormats);
+  static const auto totalClipboardFormats = static_cast<int>(Format::LocalFile);
   std::vector<std::string> formatData;
   formatData.resize(totalClipboardFormats);
   // FIXME -- use current time

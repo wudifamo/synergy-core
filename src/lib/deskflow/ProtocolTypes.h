@@ -45,7 +45,8 @@ static const int16_t kProtocolMajorVersion = 1;
  * @note When incrementing the minor version, the Deskflow application version should also increment
  * @since Protocol version 1.0
  */
-static const int16_t kProtocolMinorVersion = 8;
+static constexpr int16_t kClipboardFileProtocolMinorVersion = 9;
+static const int16_t kProtocolMinorVersion = kClipboardFileProtocolMinorVersion;
 
 /**
  * @brief Default TCP port for Deskflow connections

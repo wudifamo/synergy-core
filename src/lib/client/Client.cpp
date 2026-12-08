@@ -201,6 +201,11 @@ size_t Client::getMaximumClipboardReceiveSizeBytes() const
   return m_maximumClipboardReceiveSize;
 }
 
+size_t Client::getMaximumClipboardFileSizeBytes() const
+{
+  return m_enableClipboard ? m_maximumClipboardReceiveSize : 0;
+}
+
 void *Client::getEventTarget() const
 {
   return m_screen->getEventTarget();
@@ -479,12 +484,12 @@ void Client::setupConnection()
   });
 }
 
-void Client::setupScreen()
+void Client::setupScreen(bool fileClipboard)
 {
   assert(m_server == nullptr);
 
   m_ready = false;
-  m_server = new ServerProxy(this, m_stream, m_events);
+  m_server = new ServerProxy(this, m_stream, m_events, fileClipboard ? m_screen : nullptr);
   m_events->addHandler(EventTypes::ScreenShapeChanged, getEventTarget(), [this](const auto &) {
     handleShapeChanged();
   });
@@ -688,8 +693,13 @@ void Client::handleHello()
     return;
   }
 
-  int16_t helloBackMinor = kProtocolMinorVersion;
-  if (serverMinor < kProtocolMinorVersion) {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+  const bool fileClipboard = !Settings::useBluetooth(Settings::CoreMode::Client);
+#else
+  const bool fileClipboard = false;
+#endif
+  int16_t helloBackMinor = fileClipboard ? kProtocolMinorVersion : kClipboardFileProtocolMinorVersion - 1;
+  if (serverMinor < helloBackMinor) {
     helloBackMinor = serverMinor;
     LOG_INFO(
         "downgrading client protocol version from %d.%d to %d.%d", //
@@ -705,7 +715,7 @@ void Client::handleHello()
   ProtocolUtil::writef(m_stream, helloBackMessage.c_str(), kProtocolMajorVersion, helloBackMinor, &m_name);
 
   // now connected but waiting to complete handshake
-  setupScreen();
+  setupScreen(helloBackMinor >= kClipboardFileProtocolMinorVersion);
   cleanupTimer();
 
   // make sure we process any remaining messages later.  we won't

@@ -20,6 +20,7 @@
 #include <chrono>
 #include <climits>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <utility>
@@ -28,6 +29,7 @@
 class BaseClientProxy;
 class EventQueueTimer;
 class PrimaryClient;
+class QTemporaryDir;
 class InputFilter;
 namespace deskflow {
 class Screen;
@@ -204,6 +206,12 @@ public:
   void getClients(std::vector<std::string> &list) const;
   void sendConnectedClientsIpc() const;
   size_t getMaximumClipboardSizeBytes() const;
+  bool supportsClipboardFiles() const;
+  size_t getMaximumClipboardFileSizeBytes() const;
+  uint64_t clipboardRevision() const;
+  bool setClipboardFile(
+      BaseClientProxy *sender, const std::string &path, uint64_t revision, std::unique_ptr<QTemporaryDir> directory
+  );
 
   //@}
 
@@ -382,6 +390,7 @@ private:
     std::string m_clipboardData;
     std::string m_clipboardOwner;
     uint32_t m_clipboardSeqNum = 0;
+    uint64_t m_clipboardFileRevision = 0;
     // True once this sequence has been read from the owner. Leaving the
     // screen must not re-read an unchanged image; that copy blocks the
     // thread and the resulting mouse sample bounces off the entry edge.

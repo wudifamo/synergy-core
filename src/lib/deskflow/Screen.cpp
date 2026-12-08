@@ -11,6 +11,7 @@
 #include "deskflow/IPlatformScreen.h"
 
 #include <QProcess>
+#include <QTemporaryDir>
 
 #ifdef Q_OS_WIN
 #include "arch/win32/ArchMiscWindows.h"
@@ -207,6 +208,20 @@ void Screen::warpCursor(int32_t x, int32_t y)
 void Screen::setClipboard(ClipboardID id, const IClipboard *clipboard)
 {
   m_screen->setClipboard(id, clipboard);
+}
+
+uint64_t Screen::clipboardRevision() const
+{
+  return m_screen->clipboardRevision();
+}
+
+bool Screen::setClipboardFile(const std::string &path, uint64_t revision, std::unique_ptr<QTemporaryDir> directory)
+{
+  if (!m_screen->setClipboardFile(path, revision)) {
+    return false;
+  }
+  m_clipboardFileDirectory = std::move(directory);
+  return true;
 }
 
 void Screen::grabClipboard(ClipboardID id)

@@ -14,6 +14,59 @@
 #include "platform/MSWindowsClipboardHTMLConverter.h"
 #include "platform/MSWindowsClipboardUTF16Converter.h"
 
+#include <QString>
+#include <cstring>
+#include <shellapi.h>
+#include <shlobj.h>
+
+namespace {
+
+std::string readLocalFile()
+{
+  const auto files = static_cast<HDROP>(GetClipboardData(CF_HDROP));
+  if (!files || DragQueryFileW(files, 0xffffffff, nullptr, 0) != 1) {
+    return {};
+  }
+
+  const auto dropEffect = GetClipboardData(RegisterClipboardFormatW(L"Preferred DropEffect"));
+  if (dropEffect && GlobalSize(dropEffect) >= sizeof(DWORD)) {
+    const auto *effect = static_cast<const DWORD *>(GlobalLock(dropEffect));
+    if (effect) {
+      const bool canCopy = (*effect & DROPEFFECT_COPY) != 0;
+      GlobalUnlock(dropEffect);
+      if (!canCopy) {
+        return {};
+      }
+    }
+  }
+
+  const auto length = DragQueryFileW(files, 0, nullptr, 0);
+  std::wstring path(length + 1, L'\0');
+  if (length == 0 || DragQueryFileW(files, 0, path.data(), length + 1) != length) {
+    return {};
+  }
+  path.resize(length);
+  return QString::fromStdWString(path).toStdString();
+}
+
+HGLOBAL makeFileDrop(const std::string &data)
+{
+  const auto path = QString::fromStdString(data).toStdWString();
+  const auto drop = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DROPFILES) + (path.size() + 2) * sizeof(wchar_t));
+  auto *header = static_cast<DROPFILES *>(GlobalLock(drop));
+  if (!header) {
+    GlobalFree(drop);
+    return nullptr;
+  }
+  header->pFiles = sizeof(DROPFILES);
+  header->fWide = TRUE;
+  std::memcpy(header + 1, path.data(), path.size() * sizeof(wchar_t));
+  GlobalUnlock(drop);
+  return drop;
+}
+
+} // namespace
+
 //
 // MSWindowsClipboard
 //
@@ -89,6 +142,21 @@ void MSWindowsClipboard::add(Format format, const std::string &data)
     LOG_DEBUG("not adding 0 bytes to clipboard format: %d", format);
     return;
   }
+  if (format == Format::LocalFile) {
+    if (auto drop = makeFileDrop(data)) {
+      m_facade->write(drop, CF_HDROP);
+      // The clipboard points to a temporary file. Explorer should copy it even on the same volume.
+      const auto effect = GlobalAlloc(GMEM_MOVEABLE, sizeof(DWORD));
+      if (auto *value = static_cast<DWORD *>(GlobalLock(effect))) {
+        *value = DROPEFFECT_COPY;
+        GlobalUnlock(effect);
+        m_facade->write(effect, RegisterClipboardFormatW(L"Preferred DropEffect"));
+      } else {
+        GlobalFree(effect);
+      }
+    }
+    return;
+  }
   bool isSucceeded = false;
   // convert data to win32 form
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
@@ -154,6 +222,9 @@ IClipboard::Time MSWindowsClipboard::getTime() const
 
 bool MSWindowsClipboard::has(Format format) const
 {
+  if (format == Format::LocalFile) {
+    return IsClipboardFormatAvailable(CF_HDROP);
+  }
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
     IMSWindowsClipboardConverter *converter = *index;
     if (converter->getFormat() == format) {
@@ -167,6 +238,9 @@ bool MSWindowsClipboard::has(Format format) const
 
 std::string MSWindowsClipboard::get(Format format) const
 {
+  if (format == Format::LocalFile) {
+    return readLocalFile();
+  }
   // find the converter for the first clipboard format we can handle
   IMSWindowsClipboardConverter *converter = nullptr;
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {

@@ -14,12 +14,16 @@
 #include "deskflow/KeyTypes.h"
 #include "deskflow/KeyboardLayoutManager.h"
 
+#include <memory>
+
 class Client;
 class ClientInfo;
 class EventQueueTimer;
 class IClipboard;
 namespace deskflow {
+class ClipboardFileTransfer;
 class IStream;
+class Screen;
 }
 class IEventQueue;
 
@@ -35,7 +39,7 @@ public:
   Process messages from the server on \p stream and forward to
   \p client.
   */
-  ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue *events);
+  ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue *events, deskflow::Screen *fileScreen = nullptr);
   ServerProxy(ServerProxy const &) = delete;
   ServerProxy(ServerProxy &&) = delete;
   ~ServerProxy();
@@ -107,6 +111,7 @@ private:
   using MessageParser = ConnectionResult (ServerProxy::*)(const uint8_t *);
 
   Client *m_client = nullptr;
+  deskflow::Screen *m_fileScreen = nullptr;
   deskflow::IStream *m_stream = nullptr;
 
   uint32_t m_seqNum = 0;
@@ -130,6 +135,8 @@ private:
   std::string m_serverLayout = "";
   std::string m_clipboardDataCached;
   ClipboardChunkAssemblyState m_clipboardChunkState;
+  std::unique_ptr<deskflow::ClipboardFileTransfer> m_fileTransfer;
+  uint64_t m_clipboardFileRevision = 0;
   bool m_isUserNotifiedAboutLayoutSyncError = false;
   deskflow::KeyboardLayoutManager m_layoutManager;
 };

@@ -34,6 +34,7 @@
 #include "platform/OSXScreenSaver.h"
 
 #include <AppKit/NSEvent.h>
+#include <AppKit/NSPasteboard.h>
 #include <AvailabilityMacros.h>
 #include <IOKit/hidsystem/event_status_driver.h>
 #include <dispatch/dispatch.h>
@@ -844,6 +845,23 @@ bool OSXScreen::setClipboard(ClipboardID, const IClipboard *src)
     Clipboard::copy(&m_pasteboard, src);
   }
   return true;
+}
+
+uint64_t OSXScreen::clipboardRevision() const
+{
+  @autoreleasepool {
+    return static_cast<uint64_t>([[NSPasteboard generalPasteboard] changeCount]);
+  }
+}
+
+bool OSXScreen::setClipboardFile(const std::string &path, uint64_t revision)
+{
+  if (clipboardRevision() != revision || !m_pasteboard.empty()) {
+    return false;
+  }
+  m_pasteboard.add(IClipboard::Format::LocalFile, path);
+  m_pasteboard.synchronize();
+  return m_pasteboard.has(IClipboard::Format::LocalFile);
 }
 
 void OSXScreen::checkClipboards()

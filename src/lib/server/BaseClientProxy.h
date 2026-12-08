@@ -42,6 +42,11 @@ public:
   */
   void getJumpCursorPos(int32_t &x, int32_t &y) const;
 
+  virtual bool supportsClipboardFiles() const
+  {
+    return false;
+  }
+
   //! Get cursor position
   /*!
   Return if this proxy is for client or primary.

@@ -162,6 +162,7 @@ public:
     return m_resolvedAddressesCount;
   }
   size_t getMaximumClipboardReceiveSizeBytes() const;
+  size_t getMaximumClipboardFileSizeBytes() const;
 
   //@}
 
@@ -197,7 +198,7 @@ private:
   void sendConnectionFailedEvent(const char *msg);
   void setupConnecting();
   void setupConnection();
-  void setupScreen();
+  void setupScreen(bool fileClipboard);
   void setupTimer();
   void cleanup();
   void cleanupConnecting();
