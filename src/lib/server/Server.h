@@ -17,9 +17,12 @@
 #include "deskflow/MouseTypes.h"
 #include "server/Config.h"
 
+#include <chrono>
 #include <climits>
 #include <map>
+#include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 
 class BaseClientProxy;
@@ -135,7 +138,9 @@ public:
   client (local screen) \p primaryClient.  The client retains
   ownership of \p primaryClient.
   */
-  Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Screen *screen, IEventQueue *events);
+  Server(
+      ServerConfig &config, PrimaryClient *primaryClient, deskflow::Screen *screen, IEventQueue *events, bool useBluetooth
+  );
   Server(Server const &) = delete;
   Server(Server &&) = delete;
   ~Server();
@@ -339,6 +344,10 @@ private:
   void onMouseMoveSecondary(int32_t dx, int32_t dy);
   void onMouseWheel(int32_t xDelta, int32_t yDelta);
 
+  void sendMouseMove(int32_t x, int32_t y);
+  void flushMouseMove();
+  void discardMouseMove();
+
   // add client to list and attach event handlers for client
   bool addClient(BaseClientProxy *);
 
@@ -407,6 +416,10 @@ private:
   deskflow::Screen *m_screen;
 
   IEventQueue *m_events = nullptr;
+  const bool m_useBluetooth;
+  EventQueueTimer *m_mouseMoveTimer = nullptr;
+  std::optional<std::pair<int32_t, int32_t>> m_pendingMouseMove;
+  std::chrono::steady_clock::time_point m_nextMouseMove = (std::chrono::steady_clock::time_point::min)();
   size_t m_maximumClipboardSize = INT_MAX;
   ClientListener *m_clientListener = nullptr;
   Stopwatch m_switchTwoTapTimer;

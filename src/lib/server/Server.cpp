@@ -25,8 +25,8 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
 
-#ifdef _WIN32
 #include <algorithm>
+#ifdef _WIN32
 #include <array>
 #endif
 #include <cmath>
@@ -36,17 +36,24 @@
 
 using namespace deskflow::server;
 
+namespace {
+constexpr auto kBluetoothMouseMoveInterval = std::chrono::milliseconds(20);
+}
+
 //
 // Server
 //
 
-Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Screen *screen, IEventQueue *events)
+Server::Server(
+    ServerConfig &config, PrimaryClient *primaryClient, deskflow::Screen *screen, IEventQueue *events, bool useBluetooth
+)
     : m_primaryClient(primaryClient),
       m_active(primaryClient),
       m_config(&config),
       m_inputFilter(config.getInputFilter()),
       m_screen(screen),
-      m_events(events)
+      m_events(events),
+      m_useBluetooth(useBluetooth)
 {
   // must have a primary client and it must have a canonical name
   assert(m_primaryClient != nullptr);
@@ -158,6 +165,7 @@ Server::~Server()
   m_events->removeHandler(PrimaryScreenFakeInputBegin, m_inputFilter);
   m_events->removeHandler(PrimaryScreenFakeInputEnd, m_inputFilter);
   m_events->removeHandler(Timer, this);
+  discardMouseMove();
   if (m_clipboardSyncTimer != nullptr) {
     m_events->deleteTimer(m_clipboardSyncTimer);
     m_clipboardSyncTimer = nullptr;
@@ -430,6 +438,7 @@ void Server::switchScreen(BaseClientProxy *dst, int32_t x, int32_t y, bool forSc
 
   // stop waiting to switch
   stopSwitch();
+  flushMouseMove();
 
   // record new position
   m_x = x;
@@ -474,6 +483,7 @@ void Server::switchScreen(BaseClientProxy *dst, int32_t x, int32_t y, bool forSc
 
     // cut over
     m_active = dst;
+    m_nextMouseMove = (std::chrono::steady_clock::time_point::min)();
 
     // increment enter sequence number
     ++m_seqNum;
@@ -1024,6 +1034,7 @@ uint32_t Server::getCorner(const BaseClientProxy *client, int32_t x, int32_t y, 
 void Server::stopRelativeMoves()
 {
   if (m_relativeMoves && m_active != m_primaryClient) {
+    flushMouseMove();
     // warp to the center of the active client so we know where we are
     int32_t ax;
     int32_t ay;
@@ -1142,6 +1153,7 @@ void Server::handleShapeChanged(BaseClientProxy *client)
 
   // update the mouse coordinates
   if (client == m_active) {
+    discardMouseMove();
     m_x = x;
     m_y = y;
   }
@@ -1272,6 +1284,10 @@ void Server::handleWheelEvent(const Event &event)
 void Server::handleTimer(const Event &event)
 {
   const auto *info = static_cast<const IEventQueue::TimerEvent *>(event.getData());
+  if (m_mouseMoveTimer != nullptr && info != nullptr && info->m_timer == m_mouseMoveTimer) {
+    flushMouseMove();
+    return;
+  }
   if (info != nullptr && info->m_timer != nullptr && info->m_timer == m_clipboardSyncTimer) {
     auto *timer = m_clipboardSyncTimer;
     m_clipboardSyncTimer = nullptr;
@@ -1581,6 +1597,7 @@ void Server::onKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const s
 {
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   if (!m_keyboardBroadcasting && IKeyState::KeyInfo::isDefault(screens)) {
@@ -1604,6 +1621,7 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
 {
   LOG_VERBOSE("onKeyUp id=%d mask=0x%04x button=0x%04x", id, mask, button);
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   if (!m_keyboardBroadcasting && IKeyState::KeyInfo::isDefault(screens)) {
@@ -1630,6 +1648,7 @@ void Server::onKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButto
        lang.c_str())
   );
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   m_active->keyRepeat(id, mask, count, button, lang);
@@ -1639,6 +1658,7 @@ void Server::onMouseDown(ButtonID id)
 {
   LOG_VERBOSE("onMouseDown id=%d", id);
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   m_active->mouseDown(id);
@@ -1648,6 +1668,7 @@ void Server::onMouseUp(ButtonID id)
 {
   LOG_VERBOSE("onMouseUp id=%d", id);
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   m_active->mouseUp(id);
@@ -1782,6 +1803,7 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
   // have no idea where it really is.
   if (m_relativeMoves && isLockedToScreenServer()) {
     LOG_VERBOSE("relative move on %s by %d,%d", getName(m_active).c_str(), dx, dy);
+    flushMouseMove();
     m_active->mouseRelativeMove(dx, dy);
     return;
   }
@@ -1917,7 +1939,7 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
     // warp cursor if it moved.
     if (m_x != xOld || m_y != yOld) {
       LOG_VERBOSE("move on %s to %d,%d", getName(m_active).c_str(), m_x, m_y);
-      m_active->mouseMove(m_x, m_y);
+      sendMouseMove(m_x, m_y);
     }
   }
 }
@@ -1926,9 +1948,48 @@ void Server::onMouseWheel(int32_t xDelta, int32_t yDelta)
 {
   LOG_VERBOSE("onMouseWheel %+d,%+d", xDelta, yDelta);
   assert(m_active != nullptr);
+  flushMouseMove();
 
   // relay
   m_active->mouseWheel(xDelta, yDelta);
+}
+
+void Server::sendMouseMove(int32_t x, int32_t y)
+{
+  if (!m_useBluetooth) {
+    m_active->mouseMove(x, y);
+    return;
+  }
+
+  // Keep the latest absolute position before writing to the reliable Bluetooth stream.
+  m_pendingMouseMove = std::pair{x, y};
+  const auto now = std::chrono::steady_clock::now();
+  if (now >= m_nextMouseMove) {
+    flushMouseMove();
+  } else if (m_mouseMoveTimer == nullptr) {
+    const auto delay = std::chrono::duration<double>(m_nextMouseMove - now).count();
+    m_mouseMoveTimer = m_events->newOneShotTimer(delay, this);
+  }
+}
+
+void Server::flushMouseMove()
+{
+  if (!m_pendingMouseMove)
+    return;
+
+  const auto [x, y] = *m_pendingMouseMove;
+  discardMouseMove();
+  m_nextMouseMove = std::chrono::steady_clock::now() + kBluetoothMouseMoveInterval;
+  m_active->mouseMove(x, y);
+}
+
+void Server::discardMouseMove()
+{
+  m_pendingMouseMove.reset();
+  if (m_mouseMoveTimer != nullptr) {
+    m_events->deleteTimer(m_mouseMoveTimer);
+    m_mouseMoveTimer = nullptr;
+  }
 }
 
 bool Server::addClient(BaseClientProxy *client)
@@ -2072,6 +2133,7 @@ void Server::removeOldClient(BaseClientProxy *client)
 void Server::forceLeaveClient(const BaseClientProxy *client)
 {
   if (const auto *active = (m_activeSaver != nullptr) ? m_activeSaver : m_active; active == client) {
+    discardMouseMove();
     // record new position (center of primary screen)
     m_primaryClient->getCursorCenter(m_x, m_y);
 
