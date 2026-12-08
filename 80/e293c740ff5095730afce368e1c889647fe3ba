@@ -1,0 +1,25 @@
+src/lib/net/SecureSocket.cpp
+  s_84c33576335189::t_ef9f92fab96f00 145-146,252-255
+  s_84c33576335189::t_b1c308a8fe575c 256-257
+src/lib/net/SecureSocket.h
+  s_84c33576335189::t_ef9f92fab96f00 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.6.40",
+  "base_commit_sha": "80e293c740ff5095730afce368e1c889647fe3ba",
+  "prompts": {},
+  "sessions": {
+    "s_84c33576335189": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-53a4-7a60-9b05-6d6fb853e558",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    }
+  }
+}
