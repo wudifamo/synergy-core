@@ -1,0 +1,41 @@
+src/lib/server/Server.cpp
+  s_84c33576335189::t_aebdf2e59f99c8 40,1982
+  s_c086b7499d734f::t_e5e9750d841fb1 486
+  s_c086b7499d734f::t_dac75340f87d92 39,41-42,47-49,55-56,168,441,1037,1156,1287-1290,1600,1624,1651,1661,1671,1806,1942,1951,1957-1981,1983-1994,2136
+  s_84c33576335189::t_d6e3b10f9f7668 29
+src/lib/server/Server.h
+  s_c086b7499d734f::t_dac75340f87d92 20,23,25,141,143,347-350,419-421
+  s_c086b7499d734f::t_e5e9750d841fb1 142,422
+src/lib/deskflow/ServerApp.cpp
+  s_c086b7499d734f::t_dac75340f87d92 488
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "development:1.6.40",
+  "base_commit_sha": "a0aedf4173d40094e367a7cf7b8a4365306875d1",
+  "prompts": {},
+  "sessions": {
+    "s_84c33576335189": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-53a4-7a60-9b05-6d6fb853e558",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    },
+    "s_c086b7499d734f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24f21-3659-7c33-be54-c95d7cff5aaf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "kangzhenqi <kangzhenqi@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,key_*,devops.console.sdtyun.com"
+      }
+    }
+  }
+}
